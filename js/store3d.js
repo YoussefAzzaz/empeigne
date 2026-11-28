@@ -133,19 +133,19 @@ function seeded(seed) {
 
 function slabTex(seed = 7) {
   const rnd = seeded(seed);
-  return canvasTex(1024, 1024, (g, w, h) => {
+  return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1400; i++) {
-      const x = rnd() * w, y = rnd() * h, r = 6 + rnd() * 70, a = rnd() * 0.05;
+    for (let i = 0; i < 360; i++) {
+      const x = rnd() * w, y = rnd() * h, r = 4 + rnd() * 38, a = rnd() * 0.05;
       const gr = g.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
     g.fillStyle = 'rgba(0,0,0,.55)';
-    [0, h / 2].forEach((y) => g.fillRect(0, y, w, 3));
-    [0, w / 2].forEach((x) => g.fillRect(x, 0, 3, h));
+    [0, h / 2].forEach((y) => g.fillRect(0, y, w, 2));
+    [0, w / 2].forEach((x) => g.fillRect(x, 0, 2, h));
     g.fillStyle = 'rgba(255,255,255,.35)';
-    [3, h / 2 + 3].forEach((y) => g.fillRect(0, y, w, 1));
+    [2, h / 2 + 2].forEach((y) => g.fillRect(0, y, w, 1));
   });
 }
 
@@ -268,7 +268,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: low, alpha: true, powerPreference: 'high-performance', stencil: false,
   });
-  const dpr = Math.min(window.devicePixelRatio || 1, low ? 1.25 : 1.6);
+  const dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.25);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -318,9 +318,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     led: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     panel: new THREE.MeshBasicMaterial({ color: 0xffffff, map: panelTex() }),
     blob: new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, color: 0xffffff }),
-    curtain: new THREE.MeshPhysicalMaterial({
-      color: '#5c2112', roughness: 0.78, sheen: 1, sheenColor: new THREE.Color('#ff8a5c'), sheenRoughness: 0.45,
-    }),
+    curtain: new THREE.MeshStandardMaterial({ color: '#5c2112', roughness: 0.78 }),
     bulb: new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(4) }),
   };
   M.blob.polygonOffset = true; M.blob.polygonOffsetFactor = -2;
@@ -453,6 +451,11 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
   vitrineShoe.scale.setScalar(4.4);
   vitrineShoe.castShadow = true;
   vitrineTurn.add(vitrineShoe);
+  const vitrinePick = add(new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial()));
+  vitrinePick.visible = false;
+  const vw = Math.max(shoe.size.x, shoe.size.z) * 4.5;
+  vitrinePick.scale.set(vw, SH * 4.5, vw);
+  vitrinePick.position.set(2.675, 0.5 + SH * 2.2, 5.35);
 
   /* ---------- rayons et niches ---------- */
   const nicheDefs = [];
@@ -584,7 +587,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     neonBack.scale.set(2.8, 0.7, 1); neonBack.position.set(0, 2.98, -15.97);
 
     /* ---------- cabine d'essayage ---------- */
-    const curtainGeo = new THREE.PlaneGeometry(3.1, 3.05, 140, 1);
+    const curtainGeo = new THREE.PlaneGeometry(3.1, 3.05, 48, 1);
     const cp = curtainGeo.attributes.position;
     for (let i = 0; i < cp.count; i++) {
       const x = cp.getX(i);
@@ -662,7 +665,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
       const l = new THREE.SpotLight(WARM, 0, 0, angle, 0.65, 2);
       l.position.copy(pos); l.target.position.copy(target);
       if (shadow && !low) {
-        l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
+        l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.02;
         l.shadow.camera.near = 0.5; l.shadow.camera.far = 6;
       }
       world.add(l, l.target);
@@ -699,7 +702,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     cone(new THREE.Vector3(-1.75, 3.4, -11.8), new THREE.Vector3(STAGE.x, 0.05, STAGE.z), 0.95);
     cone(new THREE.Vector3(3.15, 1.97, BENCH.z), new THREE.Vector3(3.15, 0.93, BENCH.z), 0.62);
 
-    const DUST = low ? 260 : 700;
+    const DUST = low ? 150 : 350;
     const dPos = new Float32Array(DUST * 3), dSeed = new Float32Array(DUST);
     const rnd = seeded(42);
     const zones = [
@@ -760,7 +763,10 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     M.wall.envMapIntensity = 0.35; M.ceil.envMapIntensity = 0.2; M.facade.envMapIntensity = 0.4;
 
     const studio = new THREE.Scene();
-    studio.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomEnv = new RoomEnvironment();
+    studio.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    roomEnv.dispose();
+    pmrem.dispose();
     studio.environmentIntensity = 0.9;
     const key = new THREE.DirectionalLight('#fff1e2', 1.8); key.position.set(-1.2, 2.2, 1.8); studio.add(key);
     const rim = new THREE.DirectionalLight('#ffd2ad', 1.2); rim.position.set(1.5, 1.0, -1.6); studio.add(rim);
@@ -825,7 +831,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     let composer = null, renderPass = null, bloom = null;
     if (!low) {
       try {
-        const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
+        const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: dpr <= 1 ? 2 : 0 });
         composer = new EffectComposer(renderer, rt);
         renderPass = new RenderPass(scene, walkCam);
         bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.62, 0.5, 0.86);
@@ -885,32 +891,94 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
 
     /* ---------- mise à jour par image ---------- */
     const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _d = new THREE.Vector3();
-    function updateLights() {
+    let level = 0;
+    const prevL = {
+      active: '', nearV: null, nearE: null, nearS: null, nearA: null, hover: -99, level: -1,
+      neon: -1, led: -1, spots: -1, street: -1, doors: -1,
+      bays: [0, 1, 2, 3].map(() => ({ base: -1, boost: -1 })),
+    };
+    const diff = (a, b) => Math.abs(a - b) > 1e-4;
+    function updateLights(force = false) {
+      const nearV = active === 'walk' && state.walkT < 0.38;
+      const nearE = active === 'walk' && state.walkT < 0.52;
+      const nearS = active === 'stage' || (active === 'walk' && state.walkT > 0.62);
+      const nearA = active === 'atelier' || (active === 'walk' && state.walkT > 0.52);
+      let bayChanged = force;
+      for (let i = 0; i < 4; i++) {
+        if (diff(state.bays[i].base, prevL.bays[i].base) || diff(state.bays[i].boost, prevL.bays[i].boost)) {
+          bayChanged = true; break;
+        }
+      }
+      const viewChanged = force || active !== prevL.active || nearV !== prevL.nearV || nearE !== prevL.nearE
+        || nearS !== prevL.nearS || nearA !== prevL.nearA || level !== prevL.level;
+      const stateChanged = viewChanged || bayChanged || hoverIdx !== prevL.hover
+        || diff(state.neon, prevL.neon) || diff(state.led, prevL.led)
+        || diff(state.spots, prevL.spots) || diff(state.street, prevL.street) || diff(state.doors, prevL.doors);
+      if (!stateChanged) return;
+
+      const ledChanged = force || diff(state.led, prevL.led);
+      const nicheChanged = bayChanged || hoverIdx !== prevL.hover;
+
+      prevL.active = active; prevL.nearV = nearV; prevL.nearE = nearE; prevL.nearS = nearS; prevL.nearA = nearA;
+      prevL.hover = hoverIdx; prevL.level = level;
+      prevL.neon = state.neon; prevL.led = state.led; prevL.spots = state.spots; prevL.street = state.street; prevL.doors = state.doors;
+      for (let i = 0; i < 4; i++) { prevL.bays[i].base = state.bays[i].base; prevL.bays[i].boost = state.bays[i].boost; }
+
       neonMat.color.copy(ORANGE).multiplyScalar(state.neon * 3.4);
       bladeFace.color.setScalar(0.06 + 0.9 * state.neon);
-      for (let i = 0; i < SEG; i++) {
-        const k = clamp((state.led * 1.25 - i / SEG) * 5, 0, 1);
-        tmpC.copy(WARM).multiplyScalar(0.015 + k * 2.4);
-        ledSegs.setColorAt(i * 2, tmpC); ledSegs.setColorAt(i * 2 + 1, tmpC);
+      if (ledChanged) {
+        for (let i = 0; i < SEG; i++) {
+          const k = clamp((state.led * 1.25 - i / SEG) * 5, 0, 1);
+          tmpC.copy(WARM).multiplyScalar(0.015 + k * 2.4);
+          ledSegs.setColorAt(i * 2, tmpC); ledSegs.setColorAt(i * 2 + 1, tmpC);
+        }
+        ledSegs.instanceColor.needsUpdate = true;
+        baseLedMat.color.copy(WARM).multiplyScalar(0.02 + state.led * 1.3);
       }
-      ledSegs.instanceColor.needsUpdate = true;
-      baseLedMat.color.copy(WARM).multiplyScalar(0.02 + state.led * 1.3);
       const kb = state.bays.map((b) => b.base * (0.42 + 0.58 * b.boost));
-      nicheDefs.forEach((d, i) => {
-        const k = kb[d.bay] * (i === hoverIdx ? 1.45 : 1);
-        panels.setColorAt(i, tmpC.copy(WARM).multiplyScalar(0.02 + k * 1.1));
-        leds.setColorAt(i, tmpC.copy(WARM).multiplyScalar(0.03 + k * 3.2));
-      });
-      panels.instanceColor.needsUpdate = true; leds.instanceColor.needsUpdate = true;
-      bayLights.forEach((l, i) => { l.intensity = BAY_I[i] * kb[i]; });
-      signMats.forEach((m, i) => m.color.setScalar(0.08 + kb[i] * 0.95));
-      spots.forEach((l) => { l.intensity = l.userData.base * state.spots; });
-      entryLight.intensity = 5 * state.led;
+      if (nicheChanged) {
+        nicheDefs.forEach((d, i) => {
+          const k = kb[d.bay] * (i === hoverIdx ? 1.45 : 1);
+          panels.setColorAt(i, tmpC.copy(WARM).multiplyScalar(0.02 + k * 1.1));
+          leds.setColorAt(i, tmpC.copy(WARM).multiplyScalar(0.03 + k * 3.2));
+        });
+        panels.instanceColor.needsUpdate = true; leds.instanceColor.needsUpdate = true;
+        signMats.forEach((m, i) => m.color.setScalar(0.08 + kb[i] * 0.95));
+      }
+
+      const shadowsOn = !low && level === 0 && renderer.shadowMap.enabled;
+      if (active === 'walk') {
+        bayLights.forEach((l, i) => { l.intensity = BAY_I[i] * kb[i]; });
+        entryLight.intensity = nearE ? 5 * state.led : 0;
+        streetLight.intensity = nearV ? 55 * state.street : 0;
+        spots[0].intensity = nearV ? spots[0].userData.base * state.spots : 0;
+        spots[0].castShadow = shadowsOn && nearV;
+        spots[1].intensity = nearS ? spots[1].userData.base * state.spots : 0;
+        spots[1].castShadow = shadowsOn && nearS;
+        spots[2].intensity = nearA ? spots[2].userData.base * state.spots : 0;
+      } else if (active === 'stage') {
+        bayLights[0].intensity = bayLights[1].intensity = bayLights[2].intensity = 0;
+        bayLights[3].intensity = BAY_I[3] * kb[3];
+        entryLight.intensity = 0;
+        streetLight.intensity = 0;
+        spots[0].intensity = 0; spots[0].castShadow = false;
+        spots[1].intensity = spots[1].userData.base * state.spots;
+        spots[1].castShadow = shadowsOn;
+        spots[2].intensity = 0;
+      } else {
+        bayLights[0].intensity = bayLights[1].intensity = bayLights[2].intensity = 0;
+        bayLights[3].intensity = BAY_I[3] * kb[3];
+        entryLight.intensity = 0;
+        streetLight.intensity = 0;
+        spots[0].intensity = 0; spots[0].castShadow = false;
+        spots[1].intensity = 0; spots[1].castShadow = false;
+        spots[2].intensity = spots[2].userData.base * state.spots;
+      }
+
       coneMat.uniforms.uOpacity.value = 0.11 * state.spots;
       dustMat.uniforms.uOpacity.value = 0.55 * state.spots;
       vitrineBack.material.color.setScalar(0.04 + 0.55 * state.spots);
       M.bulb.color.copy(WARM).multiplyScalar(0.3 + 4 * state.spots);
-      streetLight.intensity = 55 * state.street;
       washMat.color.copy(WARM).multiplyScalar(0.2 * state.street);
       lampHead.material.color.copy(COOL).multiplyScalar(0.2 + 3 * state.street);
       doorL.position.x = -0.575 - state.doors * 1.12;
@@ -960,27 +1028,27 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     }
 
     // Qualité adaptative : si la machine peine (images régulières mais lentes),
-    // on baisse la résolution puis on coupe le bloom et les ombres.
-    let level = 0;
+    // on baisse la résolution et les ombres, puis on coupe le bloom.
     const deltas = [];
     function adapt(deltaMs) {
       if (level >= 2 || document.hidden) return;
       if (deltaMs < 6 || deltaMs > 250) return; // fenêtre masquée ou onglet ralenti : on ignore
       deltas.push(deltaMs);
-      if (deltas.length < 90) return;
+      if (deltas.length < 36) return;
       const sorted = deltas.slice().sort((a, b) => a - b);
       const median = sorted[Math.floor(sorted.length / 2)];
       deltas.length = 0;
-      if (median < 38) return;
+      if (median < 22) return;
       level += 1;
       if (level === 1) {
         renderer.setPixelRatio(Math.min(1, renderer.getPixelRatio()));
         dustMat.uniforms.uPR.value = renderer.getPixelRatio();
+        renderer.shadowMap.enabled = false;
+        spots[0].castShadow = false; spots[1].castShadow = false;
       } else {
         composer = null;
-        renderer.shadowMap.enabled = false;
-        scene.traverse((o) => { if (o.material && o.material.needsUpdate !== undefined && o.isMesh) o.material.needsUpdate = true; });
       }
+      updateLights(true);
       resize();
     }
 
@@ -990,8 +1058,9 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
       adapt(now - last);
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now; time += dt;
-      dustMat.uniforms.uTime.value = time;
-      vitrineTurn.rotation.y = Math.PI + Math.sin(time * 0.32) * 0.6;
+      dust.visible = active !== 'stage';
+      if (dust.visible) dustMat.uniforms.uTime.value = time;
+      if (active === 'walk' && state.walkT < 0.45) vitrineTurn.rotation.y = Math.PI + Math.sin(time * 0.32) * 0.6;
       updateLights();
       if (active === 'walk') updateWalk(dt);
       else if (active === 'stage') updateStage(dt);
@@ -1006,7 +1075,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
     }
 
     /* ---------- vignettes produit (studio, fond transparent) ---------- */
-    function renderThumb(cols, { w = 720, h = 540 } = {}) {
+    function renderThumb(cols, { w = 480, h = 360, restore = true } = {}) {
       setShoeColors(studioMat, cols);
       const prevPR = renderer.getPixelRatio();
       renderer.setPixelRatio(1);
@@ -1015,10 +1084,12 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
       renderer.render(studio, studioCam);
-      const url = canvas.toDataURL('image/webp', 0.9);
+      const url = canvas.toDataURL('image/webp', 0.85);
       renderer.setPixelRatio(prevPR);
-      resize();
-      if (running) { updateLights(); draw(); }
+      if (restore) {
+        resize();
+        if (running) { updateLights(true); draw(); }
+      }
       return url;
     }
 
@@ -1031,7 +1102,7 @@ export async function createStore({ canvas, products = [], quality = 'high', onP
       ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, walkCam);
       const hits = ray.intersectObject(picks, false);
-      const vHit = ray.intersectObject(vitrineShoe, false);
+      const vHit = ray.intersectObject(vitrinePick, false);
       const h = hits[0];
       if (vHit[0] && (!h || vHit[0].distance < h.distance) && vHit[0].distance < 14) return { id: 'signal', index: -2 };
       if (h && h.distance < 9) {

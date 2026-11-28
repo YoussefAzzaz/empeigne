@@ -617,18 +617,26 @@ function buildWalk(s3) {
   });
 }
 
+let mmCam = null, hudLabelEl = null, mmBays = null;
+let prevCamTf = '';
+const prevBayOn = [false, false, false, false];
 function updateHud() {
   if (!S3 || S3.active !== 'walk' || !S3.running) return;
+  if (!mmCam) { mmCam = $('#mm-cam'); hudLabelEl = $('#walk-hud-label'); mmBays = $$('.mm-bay'); }
   const c = S3.walk.cameraInfo();
   const x = 60 + c.x * 6.6, y = 12 + (c.z + 16) * 6.6;
-  $('#mm-cam').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((c.yaw * 180) / Math.PI).toFixed(1)})`);
+  const tf = `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((c.yaw * 180) / Math.PI).toFixed(1)})`;
+  if (tf !== prevCamTf) { prevCamTf = tf; mmCam.setAttribute('transform', tf); }
   if (walkTl) {
     const time = walkTl.time();
     let idx = 0;
     for (let i = 0; i < 5; i++) if (time >= walkTl.labels[`ch${i}`] - 0.6) idx = i + 1;
-    if (idx !== hudIdx) { hudIdx = idx; $('#walk-hud-label').textContent = HUD_LABELS[idx]; }
+    if (idx !== hudIdx) { hudIdx = idx; hudLabelEl.textContent = HUD_LABELS[idx]; }
   }
-  $$('.mm-bay').forEach((r, i) => r.classList.toggle('is-on', S3.state.bays[i].boost > 0.5));
+  mmBays.forEach((r, i) => {
+    const on = S3.state.bays[i].boost > 0.5;
+    if (on !== prevBayOn[i]) { prevBayOn[i] = on; r.classList.toggle('is-on', on); }
+  });
 }
 
 // Décentre l'objectif pour que la façade se place à côté du texte d'accueil
@@ -960,9 +968,10 @@ async function boot() {
     S3 = s3;
     setPct(0.9);
     for (const p of PRODUCTS) {
-      thumbs[p.id] = s3.renderThumb(p.cols);
+      thumbs[p.id] = s3.renderThumb(p.cols, { restore: false });
       await yieldTask();
     }
+    s3.resize();
     applyThumbs();
     setPct(1);
   } catch (err) {
