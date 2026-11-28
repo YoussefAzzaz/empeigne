@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="fr" data-type="product" class="no-3d">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Empeigne : sneakers de ville à essayer en 3D</title>
+<meta name="description" content="Entrez dans la boutique Empeigne en 3D : faites tourner la Sillage sous tous les angles, choisissez parmi 12 coloris ou composez la vôtre à l'atelier.">
+<meta name="theme-color" content="#14120f">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Empeigne : sneakers de ville à essayer en 3D">
+<meta property="og:description" content="Une boutique de sneakers en 3D : 12 coloris de la Sillage, une cabine d'essayage et un atelier de personnalisation.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Empeigne : sneakers de ville à essayer en 3D">
+<meta name="twitter:description" content="Une boutique de sneakers en 3D : 12 coloris, une cabine d'essayage et un atelier.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314120f'/%3E%3Ccircle cx='16' cy='12.5' r='5' fill='%23ff5a1f'/%3E%3Crect x='7' y='21' width='18' height='3.2' rx='1.6' fill='%23f1ece4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Sans JavaScript, la page reste en version 2D (classe no-3d par défaut).
+  document.documentElement.classList.remove('no-3d');
+  document.documentElement.classList.add('js');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('reduced');
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<a class="skip" href="#mur">Aller au catalogue</a>
+
+<!-- Rideau de fer : écran de chargement -->
+<div class="shutter" id="shutter" aria-hidden="true">
+  <div class="shutter__slats"></div>
+  <div class="shutter__plate">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><rect x="3" y="15.5" width="18" height="3.2" rx="1.6"/></svg>
+    <span class="shutter__brand">Empeigne</span>
+    <span class="shutter__status" id="shutter-status">Ouverture du magasin</span>
+    <span class="shutter__pct" id="shutter-pct">0&nbsp;%</span>
+    <button class="btn btn--tonal shutter__skip" id="shutter-skip" type="button" hidden>Entrer sans la 3D</button>
+  </div>
+  <div class="shutter__handle"><i></i><i></i></div>
+  <div class="shutter__spill"></div>
+</div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav__inner">
+    <a class="brand" href="#boutique" aria-label="Empeigne, retour à l'entrée">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><rect x="3" y="15.5" width="18" height="3.2" rx="1.6"/></svg>
+      <span>Empeigne</span>
+    </a>
+    <nav class="nav__links" aria-label="Principale">
+      <a href="#boutique" data-nav="boutique">Rayons</a>
+      <a href="#mur" data-nav="mur">Mur</a>
+      <a href="#atelier" data-nav="atelier">Atelier</a>
+      <a href="#infos" data-nav="infos">Infos</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="btn btn--tonal btn--cart" type="button" data-open-cart aria-haspopup="dialog" aria-controls="cart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+        <span class="btn--cart__label">Panier</span>
+        <span class="badge" data-cart-count>0</span>
+      </button>
+      <button class="btn btn--primary nav__cta" type="button" data-open-cabine="signal">Essayer en cabine</button>
+      <button class="nav__menu" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Ouvrir le menu"><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menu mobile">
+    <a href="#boutique">Rayons</a>
+    <a href="#mur">Mur</a>
+    <a href="#atelier">Atelier</a>
+    <a href="#infos">Infos</a>
+  </nav>
+  <button class="btn btn--primary btn--block" type="button" data-open-cabine="signal">Essayer en cabine</button>
+</div>
+
+<main id="main">
+
+  <!-- 1. La boutique en 3D : vitrine + parcours dans les rayons -->
+  <section id="boutique" class="walk" aria-labelledby="hero-title">
+    <div class="walk__sticky">
+      <div class="view view--walk" id="view-walk" data-view="walk"></div>
+      <div class="walk__fallback" aria-hidden="true"></div>
+
+      <div class="hero" id="hero">
+        <p class="eyebrow">Boutique en ligne · Collection hiver 2026</p>
+        <h1 class="hero__title" id="hero-title">Sneakers de ville, à essayer en&nbsp;3D</h1>
+        <p class="hero__sub">Entrez dans la boutique, faites tourner la Sillage sous tous les angles, changez de coloris et choisissez votre pointure avant de commander.</p>
+        <div class="hero__actions">
+          <button class="btn btn--primary btn--xl" type="button" data-open-cabine="signal">Essayer en cabine</button>
+          <button class="btn btn--tonal btn--xl" type="button" id="walk-start">Entrer dans la boutique</button>
+        </div>
+        <ul class="hero__facts">
+          <li><b>12</b> coloris</li>
+          <li>Pointures <b>36 à 46</b></li>
+          <li>Livraison offerte dès <b>120&nbsp;€</b></li>
+        </ul>
+      </div>
+
+      <div class="scrollcue" id="scrollcue" aria-hidden="true"><span>Faites défiler pour entrer</span><i></i></div>
+
+      <ol class="chapters" id="chapters">
+        <li class="chapter" data-chapter="0">
+          <p class="label"><span class="mono">Rayon 01</span></p>
+          <h2 class="chapter__title">Les classiques</h2>
+          <p>Quatre coloris permanents, de Minuit à Dune. Tige en maille respirante, semelle en mousse souple et crantée.</p>
+          <button class="btn btn--tonal" type="button" data-goto-filter="classiques">Voir les classiques</button>
+        </li>
+        <li class="chapter" data-chapter="1">
+          <p class="label"><span class="mono">Rayon 02</span></p>
+          <h2 class="chapter__title">La saison</h2>
+          <p>Brique, Sauge, Ocre et Pétrole : les teintes de l'hiver 2026, produites en petites séries.</p>
+          <button class="btn btn--tonal" type="button" data-goto-filter="saison">Voir la saison</button>
+        </li>
+        <li class="chapter" data-chapter="2">
+          <p class="label"><span class="mono">Rayon 03</span></p>
+          <h2 class="chapter__title">Les éditions</h2>
+          <p>Renforts et lacets contrastés, de l'orange Signal au jaune Néon. Chaque édition compte 300 paires numérotées.</p>
+          <button class="btn btn--tonal" type="button" data-goto-filter="editions">Voir les éditions</button>
+        </li>
+        <li class="chapter" data-chapter="3">
+          <p class="label"><span class="mono">Atelier</span></p>
+          <h2 class="chapter__title">Vos couleurs, votre paire</h2>
+          <p>Choisissez la tige, les renforts et la semelle parmi 22 teintes. Fabriquée à la commande en 10 jours.</p>
+          <a class="btn btn--tonal" href="#atelier">Ouvrir l'atelier</a>
+        </li>
+        <li class="chapter" data-chapter="4">
+          <p class="label"><span class="mono">Le mur</span></p>
+          <h2 class="chapter__title">Les 12 coloris, côte à côte</h2>
+          <p>Cliquez sur une paire, dans la boutique ou sur le mur, pour l'essayer en cabine.</p>
+          <a class="btn btn--tonal" href="#mur">Voir le mur</a>
+        </li>
+      </ol>
+
+      <div class="walk-hud" id="walk-hud" aria-hidden="true">
+        <svg class="minimap" viewBox="0 0 120 220">
+          <rect class="mm-street" x="0" y="160" width="120" height="60"/>
+          <path class="mm-wall" d="M52.4 157.2H33.6V12h52.8v145.2H67.6"/>
+          <rect class="mm-bay" data-bay="0" x="33.6" y="99.1" width="3.4" height="23.8"/>
+          <rect class="mm-bay" data-bay="1" x="83" y="82" width="3.4" height="23.8"/>
+          <rect class="mm-bay" data-bay="2" x="33.6" y="63.5" width="3.4" height="23.8"/>
+          <rect class="mm-bay" data-bay="3" x="45.5" y="12" width="29" height="3.4"/>
+          <rect class="mm-spot" x="71" y="150" width="13.5" height="5"/>
+          <circle class="mm-spot" cx="43.5" cy="37.1" r="6.3"/>
+          <rect class="mm-spot" x="75" y="30.5" width="6" height="13.2"/>
+          <text x="40" y="113">01</text><text x="72" y="96">02</text><text x="40" y="78">03</text>
+          <g class="mm-cam" id="mm-cam"><path d="M0 0 L-9 -17 A19 19 0 0 1 9 -17 Z"/><circle r="2.6"/></g>
+        </svg>
+        <p class="walk-hud__label" id="walk-hud-label">Entrée</p>
+      </div>
+      <div class="walk__bar" aria-hidden="true"><i id="walk-bar"></i></div>
+    </div>
+  </section>
+
+  <!-- 2. Le mur des coloris -->
+  <section id="mur" class="wall" aria-labelledby="mur-title">
+    <div class="wrap">
+      <div class="wall__head">
+        <div class="wall__intro">
+          <p class="label">Le mur</p>
+          <h2 class="h2" id="mur-title">Les 12 coloris de la Sillage</h2>
+          <p class="lead">Une seule forme, douze teintes. Cliquez sur une paire pour l'essayer en cabine, dans votre pointure.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filtrer par rayon">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">Tous <span>12</span></button>
+          <button class="chip" type="button" data-filter="classiques" aria-pressed="false">Classiques <span>4</span></button>
+          <button class="chip" type="button" data-filter="saison" aria-pressed="false">Saison <span>4</span></button>
+          <button class="chip" type="button" data-filter="editions" aria-pressed="false">Éditions <span>4</span></button>
+        </div>
+      </div>
+      <ul class="grid" id="grid"></ul>
+    </div>
+  </section>
+
+  <!-- 3. L'atelier -->
+  <section id="atelier" class="atelier" aria-labelledby="atelier-title">
+    <div class="wrap atelier__grid">
+      <div class="atelier__stage">
+        <div class="view view--atelier" id="view-atelier" data-view="atelier"></div>
+        <img class="atelier__fallback" id="atelier-fallback" alt="" hidden>
+        <p class="stage-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Glissez pour faire tourner</p>
+      </div>
+      <form class="atelier__panel" id="atelier-form" novalidate>
+        <p class="label">Atelier</p>
+        <h2 class="h2" id="atelier-title">Composez votre Sillage</h2>
+        <p class="lead">Trois zones, 22 teintes. Fabriquée à la commande et expédiée sous 10 jours.</p>
+        <div class="parts" id="parts"></div>
+        <div class="atelier__row">
+          <label class="field field--select">
+            <span>Pointure (EU)</span>
+            <select id="atelier-size" name="size" aria-describedby="atelier-error">
+              <option value="">Choisir</option>
+            </select>
+          </label>
+          <p class="atelier__price"><span class="label">Prix</span><b>169&nbsp;€</b></p>
+        </div>
+        <p class="error" id="atelier-error" hidden>Choisissez une pointure.</p>
+        <div class="atelier__actions">
+          <button class="btn btn--primary btn--xl" type="submit">Ajouter ma création</button>
+          <button class="btn btn--tonal btn--xl" type="button" id="atelier-random">Tirer au sort</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. Infos pratiques -->
+  <section id="infos" class="infos" aria-labelledby="infos-title">
+    <div class="wrap infos__grid">
+      <div class="infos__intro">
+        <p class="label">Infos pratiques</p>
+        <h2 class="h2" id="infos-title">Avant de commander</h2>
+        <p class="lead">Livraison, retours, paiement et guide des pointures.</p>
+      </div>
+      <dl class="infos__list">
+        <div><dt>Livraison</dt><dd>Offerte dès 120&nbsp;€, sinon 6,90&nbsp;€. Expédiée sous 24&nbsp;h, livrée en 48&nbsp;h en France métropolitaine.</dd></div>
+        <div><dt>Retours</dt><dd>30 jours pour changer d'avis. Retour gratuit en point relais, remboursement sous 5 jours.</dd></div>
+        <div><dt>Paiement</dt><dd>Carte bancaire, Apple Pay ou PayPal, en une fois ou en trois fois sans frais.</dd></div>
+        <div><dt>Atelier</dt><dd>Les paires composées à l'atelier sont fabriquées à la commande et ne sont pas reprises, sauf défaut.</dd></div>
+      </dl>
+      <div class="guide">
+        <h3 class="h3">Guide des pointures</h3>
+        <p>Mesurez votre pied du talon au gros orteil, en fin de journée, puis choisissez la pointure juste au-dessus.</p>
+        <div class="guide__scroll" tabindex="0" role="region" aria-label="Tableau des pointures">
+          <table class="guide__table" id="size-table">
+            <tbody>
+              <tr><th scope="row">Pointure EU</th></tr>
+              <tr><th scope="row">Pied (cm)</th></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Clôture -->
+  <section class="closing" aria-labelledby="closing-title">
+    <div class="wrap closing__grid">
+      <div class="closing__main">
+        <p class="label">Cabine d'essayage</p>
+        <h2 class="h2" id="closing-title">Essayez la Sillage avant de la commander</h2>
+        <p class="lead">Un coloris, votre pointure, et la paire tourne sous la lumière de la cabine.</p>
+        <button class="btn btn--primary btn--xl" type="button" data-open-cabine="signal">Essayer en cabine</button>
+      </div>
+      <form class="newsletter" id="newsletter" novalidate>
+        <h3 class="h3">Nouveaux coloris</h3>
+        <p>Un e-mail par saison, le jour de la sortie.</p>
+        <label class="field">
+          <span>Adresse e-mail</span>
+          <input type="email" name="email" autocomplete="email" inputmode="email" aria-describedby="nl-error">
+        </label>
+        <p class="error" id="nl-error" hidden>Saisissez une adresse e-mail valide.</p>
+        <button class="btn btn--tonal" type="submit">M'inscrire</button>
+        <p class="newsletter__ok" id="nl-ok" role="status" hidden>Inscription enregistrée. Rendez-vous à la prochaine sortie.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div class="footer__brand">
+      <a class="brand" href="#boutique" aria-label="Empeigne, retour à l'entrée">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><rect x="3" y="15.5" width="18" height="3.2" rx="1.6"/></svg>
+        <span>Empeigne</span>
+      </a>
+      <p>Boutique de sneakers en 3D. Une forme, la Sillage, en douze coloris et sur mesure.</p>
+    </div>
+    <nav class="footer__nav" aria-label="Pied de page">
+      <a href="#boutique">Rayons</a>
+      <a href="#mur">Mur</a>
+      <a href="#atelier">Atelier</a>
+      <a href="#infos">Infos</a>
+    </nav>
+    <div class="footer__contact">
+      <a href="mailto:bonjour@empeigne.example">Écrire à l'équipe</a>
+    </div>
+  </div>
+  <div class="wrap footer__legal">
+    <p>Modèle 3D : MaterialsVariantsShoe © 2021 Shopify, licence <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>, via Khronos glTF Sample Assets. Polices : Archivo et Geist Mono.</p>
+    <p>© 2026 Empeigne</p>
+  </div>
+</footer>
+
+<!-- Barre d'action sur téléphone -->
+<div class="phonebar" id="phonebar">
+  <button class="btn btn--primary btn--block" type="button" data-open-cabine="signal">Essayer en cabine</button>
+  <button class="btn btn--tonal btn--cart" type="button" data-open-cart aria-haspopup="dialog" aria-controls="cart" aria-label="Ouvrir le panier">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+    <span class="badge" data-cart-count>0</span>
+  </button>
+</div>
+
+<!-- Cabine d'essayage -->
+<div class="cabine" id="cabine" role="dialog" aria-modal="true" aria-labelledby="cab-name" hidden>
+  <div class="cabine__view" id="cabine-view" data-view="stage">
+    <img class="cabine__fallback" id="cabine-fallback" alt="" hidden>
+    <div class="cabine__angles" role="group" aria-label="Angle de vue">
+      <button type="button" data-angle="profil" aria-pressed="true">Profil</button>
+      <button type="button" data-angle="troisquarts" aria-pressed="false">Trois-quarts</button>
+      <button type="button" data-angle="dessus" aria-pressed="false">Dessus</button>
+      <button type="button" data-angle="semelle" aria-pressed="false">Semelle</button>
+    </div>
+    <p class="stage-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Glissez pour faire tourner</p>
+  </div>
+  <div class="cabine__panel">
+    <div class="cabine__top">
+      <p class="label" id="cab-rayon">Cabine d'essayage</p>
+      <div class="cabine__tools">
+        <button class="btn btn--tonal btn--cart btn--sm" type="button" data-open-cart aria-haspopup="dialog" aria-controls="cart" aria-label="Ouvrir le panier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+          <span class="badge" data-cart-count>0</span>
+        </button>
+        <button class="iconbtn" type="button" id="cab-close" aria-label="Fermer la cabine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="cabine__body">
+      <h2 class="cabine__name st" id="cab-name">Sillage</h2>
+      <p class="cabine__price st"><b id="cab-price">129&nbsp;€</b><span id="cab-stock" class="mono">En stock</span></p>
+      <p class="cabine__desc st" id="cab-desc"></p>
+      <fieldset class="st">
+        <legend>Coloris <span id="cab-way" class="legend-val"></span></legend>
+        <div class="swatches swatches--ways" id="cab-ways"></div>
+      </fieldset>
+      <fieldset class="st">
+        <legend>Pointure (EU)</legend>
+        <div class="sizes" id="cab-sizes"></div>
+        <p class="error" id="cab-error" hidden>Choisissez une pointure.</p>
+      </fieldset>
+      <button class="btn btn--primary btn--xl btn--block st" type="button" id="cab-add">Ajouter au panier</button>
+      <ul class="specs st">
+        <li><span>Tige</span>Maille recyclée, renforts en TPU</li>
+        <li><span>Semelle</span>Mousse EVA, caoutchouc crêpé</li>
+        <li><span>Poids</span>310&nbsp;g en pointure 42</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Panier et caisse -->
+<div class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+  <div class="cart__backdrop" data-close-cart></div>
+  <div class="cart__panel">
+    <div class="cart__top">
+      <h2 class="h3" id="cart-title">Panier</h2>
+      <button class="iconbtn" type="button" data-close-cart aria-label="Fermer le panier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="cart__view" id="cart-view">
+      <ul class="cart__list" id="cart-list"></ul>
+      <div class="cart__empty" id="cart-empty">
+        <p>Votre panier est vide.</p>
+        <a class="btn btn--tonal" href="#mur" data-close-cart>Voir le mur</a>
+      </div>
+      <div class="cart__foot" id="cart-foot">
+        <dl class="totals">
+          <div><dt>Sous-total</dt><dd id="cart-sub">0&nbsp;€</dd></div>
+          <div><dt>Livraison</dt><dd id="cart-ship">Offerte</dd></div>
+          <div class="totals__grand"><dt>Total</dt><dd id="cart-total">0&nbsp;€</dd></div>
+        </dl>
+        <p class="cart__note" id="cart-note"></p>
+        <button class="btn btn--primary btn--xl btn--block" type="button" id="checkout">Passer en caisse</button>
+      </div>
+    </div>
+    <div class="caisse" id="caisse" hidden>
+      <div class="caisse__slot"></div>
+      <div class="receipt" id="receipt">
+        <div class="receipt__paper" id="receipt-paper"></div>
+        <div class="stamp" id="stamp" aria-hidden="true">Payé</div>
+      </div>
+      <div class="caisse__actions" id="caisse-actions">
+        <button class="btn btn--primary btn--xl btn--block" type="button" id="pay">Payer</button>
+        <button class="btn btn--tonal btn--block" type="button" id="back-to-cart">Retour au panier</button>
+      </div>
+      <p class="caisse__done" id="caisse-done" role="status" hidden></p>
+    </div>
+  </div>
+</div>
+
+<div class="cursor" id="cursor" aria-hidden="true"><span id="cursor-label"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollToPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Draggable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
